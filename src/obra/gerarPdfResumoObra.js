@@ -241,6 +241,75 @@ function tabelaDespesas(ctx, itens) {
   ctx.y += 3;
 }
 
+// Tudo o que a obra consumiu, item por item, agrupado por categoria —
+// a lista que se confere no fechamento. Cada produto aparece uma vez, com
+// as compras somadas, e cada grupo fecha com seu subtotal. A lista é
+// longa de propósito: `quebrarPaginaSeNecessario` cuida das páginas.
+function tabelaGastoPorProduto(ctx, grupos, totalGasto) {
+  if (!grupos || grupos.length === 0) {
+    ctx.doc.setFont('helvetica', 'normal');
+    ctx.doc.setFontSize(9);
+    ctx.doc.setTextColor(...COR.cinzaMuitoClaro);
+    ctx.doc.text('Nenhum lançamento registrado.', ctx.x, ctx.y);
+    ctx.y += 18;
+    return;
+  }
+
+  grupos.forEach((grupo) => {
+    // o cabeçalho do grupo não pode ficar sozinho no pé da página
+    quebrarPaginaSeNecessario(ctx, 34);
+    ctx.doc.setFillColor(...hexParaRgb(CORES_CATEGORIA[grupo.key] || '#a8a29e'));
+    ctx.doc.circle(ctx.x + 3, ctx.y - 3, 3, 'F');
+    ctx.doc.setFont('helvetica', 'bold');
+    ctx.doc.setFontSize(9);
+    ctx.doc.setTextColor(...COR.cinzaTexto);
+    ctx.doc.text(String(grupo.label).toUpperCase(), ctx.x + 12, ctx.y);
+    ctx.doc.setTextColor(...COR.preto);
+    ctx.doc.text(formatMoney(grupo.total), ctx.x + ctx.largura, ctx.y, { align: 'right' });
+    ctx.y += 13;
+
+    grupo.itens.forEach((item) => {
+      quebrarPaginaSeNecessario(ctx, 15);
+      ctx.doc.setFont('helvetica', 'normal');
+      ctx.doc.setFontSize(9);
+      ctx.doc.setTextColor(...COR.cinzaTexto);
+      ctx.doc.text(String(item.descricao), ctx.x + 12, ctx.y, { maxWidth: ctx.largura - 190 });
+
+      const detalhe = [
+        item.quantidade != null ? `${formatarQuantidadeBR(item.quantidade)} ${item.unidade}` : null,
+        item.compras > 1 ? `${item.compras} compras` : null,
+      ].filter(Boolean).join(' · ');
+      if (detalhe) {
+        ctx.doc.setFontSize(8);
+        ctx.doc.setTextColor(...COR.cinzaClaro);
+        ctx.doc.text(detalhe, ctx.x + ctx.largura - 95, ctx.y, { align: 'right' });
+      }
+
+      ctx.doc.setFont('helvetica', 'normal');
+      ctx.doc.setFontSize(9);
+      ctx.doc.setTextColor(...COR.preto);
+      ctx.doc.text(formatMoney(item.total), ctx.x + ctx.largura, ctx.y, { align: 'right' });
+      ctx.y += 14;
+    });
+    ctx.y += 5;
+  });
+
+  quebrarPaginaSeNecessario(ctx, 22);
+  ctx.doc.setDrawColor(...COR.linha);
+  ctx.doc.line(ctx.x, ctx.y - 8, ctx.x + ctx.largura, ctx.y - 8);
+  ctx.doc.setFont('helvetica', 'bold');
+  ctx.doc.setFontSize(9.5);
+  ctx.doc.setTextColor(...COR.cinzaTexto);
+  ctx.doc.text('TOTAL DA OBRA', ctx.x, ctx.y + 4);
+  ctx.doc.setTextColor(...COR.preto);
+  ctx.doc.text(formatMoney(totalGasto), ctx.x + ctx.largura, ctx.y + 4, { align: 'right' });
+  ctx.y += 20;
+}
+
+function formatarQuantidadeBR(n) {
+  return (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
 function tabelaFornecedores(ctx, itens) {
   if (itens.length === 0) return;
   itens.forEach((f) => {
@@ -498,6 +567,11 @@ export async function gerarPdfResumoObra(obra, resumo) {
   tabelaDespesas(ctx, resumo.maioresDespesas);
   ctx.y += 6;
 
+  // ---- tudo o que foi comprado ----
+  tituloSecao(ctx, 'TODOS OS PRODUTOS DA OBRA');
+  tabelaGastoPorProduto(ctx, resumo.gastoPorProduto, resumo.totalGasto);
+  ctx.y += 6;
+
   // ---- fornecedores ----
   if (resumo.porFornecedor.length > 0) {
     tituloSecao(ctx, 'PRINCIPAIS FORNECEDORES');
@@ -695,6 +769,11 @@ export async function gerarPdfAndamentoObra(obra, resumo, extras = {}) {
   // ---- maiores despesas ----
   tituloSecao(ctx, 'MAIORES DESPESAS ATÉ AGORA');
   tabelaDespesas(ctx, resumo.maioresDespesas);
+  ctx.y += 6;
+
+  // ---- tudo o que foi comprado ----
+  tituloSecao(ctx, 'TODOS OS PRODUTOS DA OBRA');
+  tabelaGastoPorProduto(ctx, resumo.gastoPorProduto, resumo.totalGasto);
   ctx.y += 6;
 
   // ---- fornecedores ----
