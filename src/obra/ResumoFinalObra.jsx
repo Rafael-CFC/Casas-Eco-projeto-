@@ -110,6 +110,67 @@ function TabelaMaioresDespesas({ itens }) {
   );
 }
 
+// Tudo o que a obra consumiu, item por item, com o valor de cada um — é a
+// lista que se confere no fechamento. Diferente do quadro de maiores
+// despesas, aqui cada produto aparece UMA vez, com as compras dele
+// somadas, e os grupos trazem subtotal para fechar com o total da obra.
+function formatarQuantidade(n) {
+  return (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+function TabelaGastoPorProduto({ grupos, totalGasto }) {
+  if (grupos.length === 0) {
+    return <p className="text-xs text-stone-400 py-6 text-center">Nenhum lançamento registrado.</p>;
+  }
+  // Duas colunas só: no celular, uma terceira coluna com a quantidade
+  // empurrava justamente o valor para fora da tela. A quantidade e o
+  // número de compras ficam numa linha menor embaixo do nome.
+  return (
+    <div className="-mx-4">
+      <table className="w-full text-sm">
+        {grupos.map((g) => (
+          <tbody key={g.key}>
+            <tr className="bg-stone-50">
+              <th className="px-4 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-stone-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: CORES_CATEGORIA[g.key] || '#a8a29e' }} />
+                  {g.label}
+                </span>
+              </th>
+              <th className="px-4 py-1.5 text-right text-xs font-semibold text-stone-600 whitespace-nowrap">
+                {formatMoney(g.total)}
+              </th>
+            </tr>
+            {g.itens.map((item) => {
+              const detalhe = [
+                item.quantidade != null ? `${formatarQuantidade(item.quantidade)} ${item.unidade}` : null,
+                item.compras > 1 ? `${item.compras} compras` : null,
+              ].filter(Boolean).join(' · ');
+              return (
+                <tr key={`${g.key}-${item.descricao}`} className="border-t border-stone-100 align-top">
+                  <td className="px-4 py-2 text-stone-800">
+                    {item.descricao}
+                    {detalhe && <span className="block text-xs text-stone-400">{detalhe}</span>}
+                  </td>
+                  <td className="px-4 py-2 text-right font-medium text-stone-900 whitespace-nowrap">
+                    {formatMoney(item.total)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
+        <tfoot>
+          <tr className="border-t-2 border-stone-200 bg-stone-50">
+            <td className="px-4 py-2 font-medium text-stone-700">Total da obra</td>
+            <td className="px-4 py-2 text-right font-semibold text-green-800 whitespace-nowrap">{formatMoney(totalGasto)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
 export default function ResumoFinalObra({ obra, lancamentos, onVoltar }) {
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const resumo = useMemo(() => calcularResumoObra(obra, lancamentos, GRUPOS_GASTO), [obra, lancamentos]);
@@ -241,6 +302,15 @@ export default function ResumoFinalObra({ obra, lancamentos, onVoltar }) {
         <div className="lg:col-span-2">
           <SectionCard title="Maiores despesas da obra">
             <TabelaMaioresDespesas itens={resumo.maioresDespesas} />
+          </SectionCard>
+        </div>
+
+        <div className="lg:col-span-2">
+          <SectionCard
+            title="Todos os produtos da obra"
+            subtitle={`O que foi comprado e quanto custou cada um · ${resumo.qtdProdutosDistintos} item(ns), somando as compras repetidas`}
+          >
+            <TabelaGastoPorProduto grupos={resumo.gastoPorProduto} totalGasto={resumo.totalGasto} />
           </SectionCard>
         </div>
       </div>

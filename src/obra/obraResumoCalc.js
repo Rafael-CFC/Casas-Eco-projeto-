@@ -6,6 +6,7 @@
 import { somarTotal, agruparPorCategoria, agruparPorFornecedor, evoluirPorPeriodo } from '../dashboard/dashboardCalc';
 import { diasCorridos } from '../domain';
 import { grupoDeGasto } from '../produtos/madeiras';
+import { semAcento } from '../textUtils';
 import { obraFoiIniciada } from './obraStatus';
 
 // `grupos` é GRUPOS_GASTO (categorias do relatório, com Madeiras separada
@@ -19,6 +20,7 @@ export function calcularResumoObra(obra, todosLancamentos, grupos, topN = 8) {
   const statusOrcamentario = orcamento == null ? null : (totalGasto > orcamento ? 'acima' : 'dentro');
 
   const porCategoria = agruparPorCategoria(lancamentosObra, grupos);
+  const gastoPorProduto = agruparGastoPorProduto(lancamentosObra, grupos);
   const porFornecedor = agruparPorFornecedor(lancamentosObra, topN);
   const evolucaoMensal = evoluirPorPeriodo(lancamentosObra, 'mensal');
 
@@ -54,6 +56,8 @@ export function calcularResumoObra(obra, todosLancamentos, grupos, topN = 8) {
     qtdLancamentos: lancamentosObra.length,
     qtdItensDistintos: new Set(lancamentosObra.map((l) => l.descricao)).size,
     porCategoria,
+    gastoPorProduto,
+    qtdProdutosDistintos: gastoPorProduto.reduce((a, g) => a + g.itens.length, 0),
     porFornecedor,
     evolucaoMensal,
     maioresDespesas,
@@ -64,4 +68,77 @@ export function calcularResumoObra(obra, todosLancamentos, grupos, topN = 8) {
     duracaoDias,
     mediaGastoPorMes,
   };
+}
+
+// ---- gasto por produto ----
+//
+// A lista de TUDO o que a obra consumiu, com o valor de cada item — é o
+// que se confere no fechamento. O quadro de maiores despesas responde
+// outra pergunta (as 8 compras mais caras, uma linha por compra); aqui
+// cada produto aparece UMA vez, com as compras dele somadas: cimento
+// comprado cinco vezes é uma linha de cinco compras, não cinco linhas.
+//
+// Os produtos saem separados por grupo de gasto (Madeiras, Produtos da
+// Loja, Materiais Brutos, Mão de obra), cada grupo com seu subtotal, e a
+// soma de todos os grupos é o total gasto da obra.
+//
+// A quantidade só é somada quando todas as compras do item estão na mesma
+// unidade: juntar "10 UN + 3 KG" seria inventar uma unidade que não
+// existe (mesma regra da busca de lançamentos).
+export function agruparGastoPorProduto(lancamentos, grupos) {
+  const vazio = () => new Map();
+  const porGrupo = new Map(Object.keys(grupos).map((key) => [key, { key, label: grupos[key].label, total: 0, itens: vazio() }]));
+
+  (lancamentos || []).forEach((l) => {
+    const grupoKey = grupoDeGasto(l);
+    if (!porGrupo.has(grupoKey)) {
+      // lançamento com categoria que não existe mais não pode sumir da
+      // conferência: ele aparece agrupado como "Outros"
+      porGrupo.set(grupoKey, { key: grupoKey, label: (grupos[grupoKey] || {}).label || 'Outros', total: 0, itens: vazio() });
+    }
+    const grupo = porGrupo.get(grupoKey);
+    const valor = Number(l.total) || 0;
+    grupo.total += valor;
+
+    const chave = semAcento(l.descricao).replace(/\s+/g, ' ').trim();
+    if (!chave) return;
+    const unidade = String(l.unidade || '').trim().toUpperCase();
+    const atual = grupo.itens.get(chave);
+    if (!atual) {
+      grupo.itens.set(chave, {
+        descricao: l.descricao,
+        total: valor,
+        compras: 1,
+        quantidade: Number(l.quantidade) || 0,
+        unidade,
+        unidadeUnica: true,
+        ultimaData: l.data || '',
+      });
+      return;
+    }
+    atual.total += valor;
+    atual.compras += 1;
+    atual.quantidade += Number(l.quantidade) || 0;
+    if (unidade !== atual.unidade) atual.unidadeUnica = false;
+    if ((l.data || '') > atual.ultimaData) atual.ultimaData = l.data || '';
+  });
+
+  return [...porGrupo.values()]
+    .filter((g) => g.itens.size > 0)
+    .map((g) => ({
+      key: g.key,
+      label: g.label,
+      total: g.total,
+      itens: [...g.itens.values()]
+        .map((it) => ({
+          descricao: it.descricao,
+          total: it.total,
+          compras: it.compras,
+          // sem unidade comum, a quantidade não é mostrada
+          quantidade: it.unidadeUnica && it.unidade ? it.quantidade : null,
+          unidade: it.unidadeUnica ? it.unidade : '',
+          ultimaData: it.ultimaData,
+        }))
+        .sort((a, b) => b.total - a.total),
+    }));
 }

@@ -331,6 +331,15 @@ no meio da obra):
 7. **Contas a pagar desta obra** — as em aberto, com as vencidas em vermelho. O texto avisa
    que esse valor **ainda não está no gasto** acima: ele entra quando a compra é lançada.
 8. **Maiores despesas**, **principais fornecedores** e os **últimos 12 lançamentos**.
+9. **Todos os produtos da obra** — a lista completa do que foi comprado, com o **valor de cada
+   um**, separada por categoria (Madeiras, Produtos da Loja, Materiais Brutos, Mão de obra),
+   cada categoria com seu subtotal e, no fim, o total da obra. É a lista de conferência do
+   fechamento: cada produto aparece **uma vez**, com as compras dele somadas — cimento
+   comprado cinco vezes é uma linha só, dizendo "5 compras". A quantidade aparece quando
+   todas as compras estão na mesma unidade; se uma foi em M³ e outra em caminhão, só o valor
+   é somado (juntar unidades diferentes seria inventar número). A mesma lista está na tela do
+   **Resumo da obra**, e ela é longa de propósito: no PDF ela quebra em quantas páginas
+   precisar.
 
 **Obra sem orçamento, sem etapas ou sem lançamento nenhum também gera PDF** — cada seção diz o
 que falta ("esta obra não tem orçamento nem etapas com orçamento") em vez de ficar em branco ou
