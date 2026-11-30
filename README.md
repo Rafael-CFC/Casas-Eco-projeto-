@@ -305,6 +305,7 @@ Vale para Madeiras, Materiais Brutos e Produtos da Loja. Em Produtos da Loja os 
 **entram no catálogo** sozinhos, como no lançamento de um item só. Mão de obra não tem o
 botão: lá o lançamento é um pagamento (quem recebeu e quanto), não uma lista de compra.
 
+<<<<<<< HEAD
 ### PDF da obra — como ela está hoje, em papel
 
 Na tela da obra, do lado dos botões de CSV e de copiar resumo, tem **"PDF da obra"** (no
@@ -343,6 +344,8 @@ O **Resumo Final** continua existindo, separado: aquele é o fechamento da obra 
 o banner de "finalizada dentro/acima do orçamento" e as observações finais. Este aqui é o do
 meio do caminho.
 
+=======
+>>>>>>> origin/main
 ### Previsão desta obra — onde o dinheiro vai parar
 
 Na tela da obra, acima das etapas, tem uma faixa **"Previsão desta obra"**. Ela vem fechada
