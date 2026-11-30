@@ -305,6 +305,47 @@ Vale para Madeiras, Materiais Brutos e Produtos da Loja. Em Produtos da Loja os 
 **entram no catálogo** sozinhos, como no lançamento de um item só. Mão de obra não tem o
 botão: lá o lançamento é um pagamento (quem recebeu e quanto), não uma lista de compra.
 
+<<<<<<< HEAD
+### PDF da obra — como ela está hoje, em papel
+
+Na tela da obra, do lado dos botões de CSV e de copiar resumo, tem **"PDF da obra"** (no
+celular aparece só **PDF**). Ele baixa na hora um PDF com a obra **como ela está neste
+momento** — não precisa esperar a obra acabar, e pode tirar quantas vezes quiser. O arquivo
+sai com a data no nome: `Andamento - GUILHERME PIERRE PDVR - 2026-11-30.pdf`.
+
+O que vem dentro, nesta ordem (que é a ordem em que a pergunta aparece na cabeça de quem está
+no meio da obra):
+
+1. **Informações da obra** — cliente, endereço, início, tempo de obra e situação.
+2. **Situação do orçamento** — orçamento, gasto até agora, quanto resta, percentual usado,
+   quantidade de lançamentos e média por mês. Logo abaixo, uma faixa dizendo em qual dos três
+   estados a obra está: *dentro do orçamento*, *atenção: orçamento apertado* (a partir de 80%)
+   ou *acima do orçamento*.
+3. **Previsão de custo final** — o número grande, a diferença para o orçamento e, embaixo,
+   **como foi calculado**, com as mesmas palavras da tela. Mais o ritmo dos últimos 30 dias e
+   a data em que o orçamento termina nesse ritmo.
+4. **Previsto × realizado por etapa** — uma barra por etapa, a vermelha passando da barra de
+   referência quando a etapa estourou, e o aviso do gasto que não está em etapa nenhuma.
+5. **Gastos por categoria** e **evolução dos gastos** mês a mês.
+6. **Orçamento × gasto até agora**.
+7. **Contas a pagar desta obra** — as em aberto, com as vencidas em vermelho. O texto avisa
+   que esse valor **ainda não está no gasto** acima: ele entra quando a compra é lançada.
+8. **Maiores despesas**, **principais fornecedores** e os **últimos 12 lançamentos**.
+
+**Obra sem orçamento, sem etapas ou sem lançamento nenhum também gera PDF** — cada seção diz o
+que falta ("esta obra não tem orçamento nem etapas com orçamento") em vez de ficar em branco ou
+mostrar um número inventado.
+
+Os números do PDF saem das **mesmas funções** que desenham a tela: o papel e o sistema não
+podem discordar. O PDF continua sendo texto de verdade (dá para selecionar e copiar), não é
+foto da tela.
+
+O **Resumo Final** continua existindo, separado: aquele é o fechamento da obra concluída, com
+o banner de "finalizada dentro/acima do orçamento" e as observações finais. Este aqui é o do
+meio do caminho.
+
+=======
+>>>>>>> origin/main
 ### Previsão desta obra — onde o dinheiro vai parar
 
 Na tela da obra, acima das etapas, tem uma faixa **"Previsão desta obra"**. Ela vem fechada

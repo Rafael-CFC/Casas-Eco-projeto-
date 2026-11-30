@@ -17,6 +17,9 @@ import RelatorioContas from './contas/RelatorioContas';
 import BoletosPorDia from './contas/BoletosPorDia';
 import ColarListaModal from './obra/ColarListaModal';
 import PrevisaoObra from './financeiro/PrevisaoObra';
+import { calcularResumoObra } from './obra/obraResumoCalc';
+import { gerarPdfAndamentoObra } from './obra/gerarPdfResumoObra';
+import { previsaoCustoFinal, ritmoDeGasto, previstoVersusRealizado } from './financeiro/previsao';
 import RelatorioMensal from './financeiro/RelatorioMensal';
 import FormLancamento from './obra/FormLancamento';
 import DetalheProduto from './produtos/DetalheProduto';
@@ -484,6 +487,46 @@ function CustoObraApp({ usuario }) {
         return { ...o, orcamentoCategorias };
       }));
     });
+  }
+
+  // ---- PDF do andamento da obra ----
+  //
+  // O resumo final só existe quando a obra acaba. Este aqui sai a
+  // qualquer momento, com a obra correndo: é para olhar como está indo,
+  // mandar para o cliente ou levar impresso para a obra.
+  //
+  // Todos os números saem das MESMAS funções que desenham a tela
+  // (obraResumoCalc e financeiro/previsao) — o papel e a tela não podem
+  // discordar.
+  const [gerandoPdfObra, setGerandoPdfObra] = useState(false);
+
+  async function salvarPdfDaObra(obra) {
+    if (!obra) return;
+    setGerandoPdfObra(true);
+    try {
+      const hoje = todayISO();
+      const resumo = calcularResumoObra(obra, lancamentos, GRUPOS_GASTO);
+      const daObra = lancamentos.filter((l) => l.obraId === obra.id);
+      await gerarPdfAndamentoObra(obra, resumo, {
+        previsao: previsaoCustoFinal(obra, etapas, lancamentos, hoje),
+        ritmo: ritmoDeGasto(obra, lancamentos, hoje),
+        pvr: previstoVersusRealizado(obra, etapas, lancamentos),
+        // conta em aberto ainda não é gasto lançado: entra no PDF como
+        // "o que ainda vem", e o texto da seção diz isso
+        contasAbertas: contas
+          .filter((c) => c.obraId === obra.id && c.status !== 'pago')
+          .sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || ''))),
+        ultimosLancamentos: [...daObra]
+          .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))
+          .slice(0, 12),
+        hojeISO: hoje,
+        situacao: SITUACAO_OBRA[situacaoObra(obra, hoje)].label.toUpperCase(),
+      });
+    } catch (e) {
+      setErro('Não foi possível gerar o PDF desta obra. Tente de novo.');
+    } finally {
+      setGerandoPdfObra(false);
+    }
   }
 
   // ---- etapas da obra ----
@@ -3000,12 +3043,24 @@ function CustoObraApp({ usuario }) {
                   {obraConcluida && obraAtiva.finalizadaEm && ` · Finalizada em: ${formatDateBR(obraAtiva.finalizadaEm.slice(0, 10))}`}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
-                <button onClick={() => exportarObraCSV(obraAtiva)} className="eco-btn-secondary eco-btn-sm">
+              {/* No celular estes botões não podem quebrar o nome no meio
+                  ("PDF / da / obra" ocupava três linhas): cada um fica
+                  inteiro e a LINHA é que quebra. */}
+              <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+                <button
+                  onClick={() => salvarPdfDaObra(obraAtiva)}
+                  disabled={gerandoPdfObra}
+                  className="eco-btn-secondary eco-btn-sm whitespace-nowrap"
+                  title="Salva um PDF com a obra como ela está hoje"
+                >
+                  <FileText size={14} />
+                  {gerandoPdfObra ? 'Gerando…' : <>PDF<span className="hidden sm:inline">&nbsp;da obra</span></>}
+                </button>
+                <button onClick={() => exportarObraCSV(obraAtiva)} className="eco-btn-secondary eco-btn-sm whitespace-nowrap">
                   <Download size={14} /> CSV
                 </button>
-                <button onClick={() => copiarResumoObra(obraAtiva)} className="eco-btn-secondary eco-btn-sm">
-                  <Copy size={14} /> Copiar resumo
+                <button onClick={() => copiarResumoObra(obraAtiva)} className="eco-btn-secondary eco-btn-sm whitespace-nowrap">
+                  <Copy size={14} /> Copiar<span className="hidden sm:inline">&nbsp;resumo</span>
                 </button>
                 <div className="text-right">
                   <p className="text-xs text-stone-500">Total da obra</p>
