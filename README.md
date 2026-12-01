@@ -102,10 +102,20 @@ da loja** — os nomes dela (DECK, ASSOALHO, FORRO, RIPA, TABOA, PRANCHA, EUCALI
 MOERÃO...), com ou sem complemento, e as bitolas soltas (5X10X3M, 10X20X4M...). Mão de obra
 nunca conta: "MONTAGEM DO DECK" é serviço, não compra.
 
+**Caixaria é a exceção.** A tábua de caixaria (TABOA CAIXARIA 30, 25, 20…) é comprada em
+outro lugar, então ela **não** recebe a distribuidora: o campo Fornecedor fica em branco
+para você digitar de quem comprou. Para todo o resto ela continua sendo madeira — entra na
+seção Madeiras e soma no grupo Madeiras dos relatórios. Basta a palavra "caixaria" aparecer
+no nome ("TÁBUA DE CAIXARIA", "CAIXARIA 20", "MADEIRA PARA CAIXARIA").
+
 Em **Configurações → Madeiras** você pode:
 - trocar o nome da distribuidora (ou deixar em branco, e aí o sistema não preenche nada);
 - vincular de uma vez os lançamentos de madeira antigos que ficaram sem fornecedor — a tela
-  mostra quantos são e quais, e só mexe nos que estão sem fornecedor anotado.
+  mostra quantos são e quais, e só mexe nos que estão sem fornecedor anotado (caixaria fica
+  de fora dessa vinculação);
+- **tirar a distribuidora da caixaria** que ficou marcada com ela, de quando o sistema
+  preenchia toda madeira — a tela mostra quantos lançamentos são e quais, e só limpa o campo
+  do fornecedor: valor, data, obra e etapa continuam como estão.
 
 O crediário dos montadores não entra nessa conta: lá não é compra da distribuidora.
 

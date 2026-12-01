@@ -45,7 +45,7 @@ import {
 import ResumoFinalObra from './obra/ResumoFinalObra';
 import { ehPagamentoDeMaoDeObra, nomesDeQuemRecebe, totalJaRecebido } from './obra/maoDeObra';
 import { catalogoPorCategoria, filtrarOrdenarProdutos, ORDENS_CATALOGO } from './produtos/catalogoUtils';
-import { CATEGORIA_MADEIRAS, ehMadeira, fornecedorDasMadeiras, grupoDeGasto, madeirasSemFornecedor, migrarMadeirasParaSecao, vincularMadeirasAoFornecedor } from './produtos/madeiras';
+import { CATEGORIA_MADEIRAS, caixariaComFornecedor, ehMadeira, fornecedorDasMadeiras, grupoDeGasto, madeirasSemFornecedor, migrarMadeirasParaSecao, tirarFornecedorDaCaixaria, vincularMadeirasAoFornecedor } from './produtos/madeiras';
 import { classificar, aprenderCorrecao } from './produtos/classificacao';
 import { historicoDePrecos, catalogoCompleto, possiveisDuplicados, alternarFavorito, ehFavorito } from './produtos/catalogoCentral';
 import OrcamentoVenda from './venda/OrcamentoVenda';
@@ -1280,6 +1280,19 @@ function CustoObraApp({ usuario }) {
     setAviso(`${quantos} lançamento(s) de madeira vinculado(s) a ${distribuidora}.`);
   }
 
+  // A caixaria é comprada em outro lugar, mas o sistema já preencheu a
+  // distribuidora nela no passado. Isto tira o nome só desses
+  // lançamentos — o gasto, a data e a obra continuam onde estão; o que
+  // some é a atribuição errada no relatório por fornecedor.
+  async function tirarDistribuidoraDaCaixaria(distribuidora) {
+    const atualizados = tirarFornecedorDaCaixaria(lancamentos, distribuidora);
+    const quantos = atualizados.filter((l, i) => l !== lancamentos[i]).length;
+    if (quantos === 0) return;
+    const ok = await salvarLancamentos(atualizados);
+    if (!ok) return;
+    setAviso(`${quantos} lançamento(s) de caixaria não está(ão) mais em ${distribuidora}.`);
+  }
+
   async function copiarResumoObra(obra) {
     const itens = lancamentos.filter((l) => l.obraId === obra.id);
     let texto = `RESUMO DA OBRA: ${obra.nome}\n`;
@@ -1666,6 +1679,13 @@ function CustoObraApp({ usuario }) {
   // vínculo com a distribuidora existir) — a tela de Configurações
   // oferece corrigir todos de uma vez
   const madeirasPendentes = useMemo(() => madeirasSemFornecedor(lancamentos), [lancamentos]);
+
+  // caixaria que ficou com a distribuidora anotada — a mesma tela oferece
+  // tirar, porque essa madeira é comprada em outro lugar
+  const caixariaNaDistribuidora = useMemo(
+    () => caixariaComFornecedor(lancamentos, fornecedorDasMadeiras(configuracao)),
+    [lancamentos, configuracao]
+  );
 
   // Produtos que podem ser o mesmo item escrito de dois jeitos. O
   // sistema NUNCA junta sozinho — só mostra o par para o dono decidir.
@@ -2871,6 +2891,8 @@ function CustoObraApp({ usuario }) {
           <Configuracoes
             config={configuracao}
             madeirasPendentes={madeirasPendentes}
+            caixariaNaDistribuidora={caixariaNaDistribuidora}
+            onTirarDistribuidoraDaCaixaria={tirarDistribuidoraDaCaixaria}
             onSalvarConfig={salvarConfiguracao}
             onVincularMadeiras={vincularMadeirasAntigas}
             onAviso={setAviso}
@@ -3399,7 +3421,6 @@ function CustoObraApp({ usuario }) {
                 fornecedores={fornecedores}
                 etapas={etapasDaObra}
                 fornecedorMadeiras={fornecedorDasMadeiras(configuracao)}
-                ehMadeira={ehMadeira}
                 emEdicao={lancamentoEmEdicao}
                 onLancar={salvarLancamento}
                 onCancelarEdicao={() => setEditandoId(null)}
