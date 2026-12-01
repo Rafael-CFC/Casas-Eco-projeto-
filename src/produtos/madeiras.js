@@ -60,6 +60,33 @@ export function ehMadeira(descricao, categoria) {
   return FAMILIAS.some((f) => nome === f || nome.startsWith(`${f} `));
 }
 
+// ---- caixaria: madeira que NÃO vem da distribuidora ----
+//
+// A madeira de caixaria (a tábua que faz a forma do concreto) a Casas Eco
+// compra em outro lugar. Ela continua sendo madeira para todo o resto —
+// entra na seção Madeiras e soma no grupo Madeiras dos relatórios —, mas
+// o fornecedor NÃO é preenchido sozinho com a distribuidora: sai errado
+// no Financeiro e no relatório por fornecedor.
+//
+// Basta a palavra aparecer no nome: na tabela da loja são "TABOA CAIXARIA
+// 30", "TABOA CAIXARIA 25"…, e no dia a dia vira "TÁBUA DE CAIXARIA",
+// "CAIXARIA 20", "MADEIRA PARA CAIXARIA". Nenhum outro item da loja tem
+// essa palavra no nome.
+export function ehCaixaria(descricao) {
+  return chave(descricao).includes('caixaria');
+}
+
+// O fornecedor que o sistema preenche sozinho num lançamento. Em branco
+// quando não há distribuidora configurada, quando o item não é madeira ou
+// quando é caixaria — e aí quem lança digita de quem comprou.
+export function fornecedorAutomaticoDaMadeira(distribuidora, descricao, categoria) {
+  const nome = String(distribuidora || '').trim();
+  if (!nome) return '';
+  if (!ehMadeira(descricao, categoria)) return '';
+  if (ehCaixaria(descricao)) return '';
+  return nome;
+}
+
 // Nome do fornecedor das madeiras conforme as Configurações. Em branco
 // significa "não vincular nada automaticamente".
 export function fornecedorDasMadeiras(config) {
@@ -70,11 +97,34 @@ export function fornecedorDasMadeiras(config) {
 }
 
 // Lançamentos de madeira que ficaram sem fornecedor (normalmente os
-// anteriores a esse vínculo existir).
+// anteriores a esse vínculo existir). Caixaria fica de fora: vincular ela
+// à distribuidora em massa é justamente o erro que se quer evitar.
 export function madeirasSemFornecedor(lancamentos) {
   return lancamentos.filter(
-    (l) => !String(l.fornecedorNome || '').trim() && ehMadeira(l.descricao, l.categoria)
+    (l) => !String(l.fornecedorNome || '').trim()
+      && ehMadeira(l.descricao, l.categoria)
+      && !ehCaixaria(l.descricao)
   );
+}
+
+// Caixaria que ficou com a distribuidora anotada — do tempo em que o
+// sistema preenchia sozinho sem olhar o item. Serve para a tela mostrar
+// quantas são e deixar limpar de uma vez.
+export function caixariaComFornecedor(lancamentos, fornecedor) {
+  const alvo = chave(fornecedor);
+  if (!alvo) return [];
+  return (lancamentos || []).filter(
+    (l) => l && ehCaixaria(l.descricao) && chave(l.fornecedorNome) === alvo
+  );
+}
+
+// Tira o fornecedor só desses lançamentos. Mexe num campo só: valor,
+// data, obra, etapa e observação ficam como estavam, e o id continua o
+// mesmo — nenhum relatório perde o histórico.
+export function tirarFornecedorDaCaixaria(lancamentos, fornecedor) {
+  const alvos = new Set(caixariaComFornecedor(lancamentos, fornecedor).map((l) => l.id));
+  if (alvos.size === 0) return lancamentos;
+  return (lancamentos || []).map((l) => (alvos.has(l.id) ? { ...l, fornecedorNome: '' } : l));
 }
 
 // Preenche o fornecedor só nesses lançamentos, sem tocar em nenhum outro

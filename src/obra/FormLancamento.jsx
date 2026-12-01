@@ -5,6 +5,7 @@ import { upperInput, normalizeProductName, normalizeUnit } from '../textUtils';
 import ProdutoSeletor from '../produtos/ProdutoSeletor';
 import SeletorComBusca from '../ui/SeletorComBusca';
 import { nivelDeConfianca, precisaDeAjuda, opcoesDeSubcategoria } from '../produtos/classificacao';
+import { fornecedorAutomaticoDaMadeira } from '../produtos/madeiras';
 
 // O formulário de lançar um gasto na obra, com estado PRÓPRIO.
 //
@@ -126,7 +127,6 @@ export default function FormLancamento({
   fornecedores,
   etapas,
   fornecedorMadeiras,
-  ehMadeira,
   emEdicao,
   onLancar,
   onCancelarEdicao,
@@ -176,13 +176,18 @@ export default function FormLancamento({
   // alguém lembrar de digitar. O campo continua editável: se a compra foi
   // em outro lugar, é só trocar, e o que foi digitado à mão nunca é
   // apagado pelo sistema.
+  //
+  // A caixaria é a exceção: é madeira, mas comprada em outro lugar, então
+  // não ganha a distribuidora (ver fornecedorAutomaticoDaMadeira). Se o
+  // nome virar caixaria no meio da digitação ("TABOA" → "TABOA CAIXARIA
+  // 30"), o que o sistema tinha preenchido sai do campo.
   function ajustarFornecedorMadeira(nome, atual) {
     if (!fornecedorMadeiras) return {};
-    const madeira = ehMadeira(nome, categoria);
-    if (madeira && (!atual.fornecedor.trim() || atual.fornecedorAutomatico)) {
-      return { fornecedor: fornecedorMadeiras, fornecedorAutomatico: true };
+    const automatico = fornecedorAutomaticoDaMadeira(fornecedorMadeiras, nome, categoria);
+    if (automatico && (!atual.fornecedor.trim() || atual.fornecedorAutomatico)) {
+      return { fornecedor: automatico, fornecedorAutomatico: true };
     }
-    if (!madeira && atual.fornecedorAutomatico) {
+    if (!automatico && atual.fornecedorAutomatico) {
       return { fornecedor: '', fornecedorAutomatico: false };
     }
     return {};
