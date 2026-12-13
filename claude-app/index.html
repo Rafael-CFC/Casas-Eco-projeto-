@@ -73,7 +73,7 @@ dialog form{display:grid;gap:12px}dialog h3{margin:0;font-size:22px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack tbody td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div class="in"><h1>Casas Eco · Custo de obra</h1><small id="sync">Carregando…</small></div></header>
+<header><div class="in"><h1>Casas Eco · Custo de obra</h1><button id="instalar" hidden style="background:#fff;color:#7a5227;border-color:#fff">Instalar no computador</button><small id="sync">Carregando…</small></div></header>
 <main>
 <aside>
   <h2>Obras</h2>
@@ -217,6 +217,26 @@ $('#fObra').addEventListener('submit',e=>{
  const id=editObra||uid();put('obras',id,{...(obras[id]||{}),nome,inicio:$('#oIni').value,orc});
  atual=id;try{localStorage.setItem('ce.obra',id)}catch(x){}$('#dlgObra').close();toast(editObra?'Obra atualizada':'Obra criada');
 });
+
+// ---- app de computador (Claude desktop) ----
+(async()=>{
+ let d=null;try{d=await window.claude?.use('desktop')}catch(e){}
+ if(!d)return;
+ if(d.window){ // já está rodando como app: desenha o ícone
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#926230';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(128,48);g.lineTo(220,124);g.lineTo(196,124);g.lineTo(196,208);g.lineTo(60,208);g.lineTo(60,124);g.lineTo(36,124);g.closePath();g.fill();
+  g.fillStyle='#926230';g.fillRect(110,150,36,58);
+  d.app?.dock?.setIcon(c.toDataURL('image/png')).catch(()=>{});return}
+ const b=$('#instalar');
+ const mostrar=st=>{
+  if(st==='opened'||st==='cancelled')return;
+  const abrir=st==='installed'&&d.install.open;
+  if(abrir||st==='available'){b.hidden=false;b.textContent=abrir?'Abrir o app':'Instalar no computador';
+   b.onclick=()=>d.install[abrir?'open':'request']().then(mostrar,()=>toast('Não foi possível instalar'))}
+  else b.hidden=true};
+ try{mostrar(await d.install.state())}catch(e){}
+})();
 
 // ---- carga ----
 local.load();render();$('#sync').textContent='Só neste navegador';
