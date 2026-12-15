@@ -15,7 +15,9 @@ const ABAS = [
 ];
 
 export default function Configuracoes({
-  config, madeirasPendentes = [], onSalvarConfig, onVincularMadeiras, onAviso, onErro, onConfirmar,
+  config, madeirasPendentes = [], caixariaNaDistribuidora = [],
+  onSalvarConfig, onVincularMadeiras, onTirarDistribuidoraDaCaixaria,
+  onAviso, onErro, onConfirmar,
 }) {
   const [aba, setAba] = useState('contratada');
   const [rascunho, setRascunho] = useState(config);
@@ -59,6 +61,19 @@ export default function Configuracoes({
       `Vincular ${madeirasPendentes.length} lançamento(s) de madeira ao fornecedor "${distribuidora}"? `
       + 'Só muda os que estão sem fornecedor anotado — nenhum valor de obra é alterado.',
       () => onVincularMadeiras(distribuidora)
+    );
+  }
+
+  // A caixaria é madeira, mas comprada em outro lugar. Isto tira a
+  // distribuidora só dos lançamentos de caixaria que ficaram com ela —
+  // nenhum valor, data ou obra é tocado.
+  function limparCaixaria() {
+    const distribuidora = String(config.fornecedorMadeiras || '').trim();
+    if (!distribuidora || caixariaNaDistribuidora.length === 0) return;
+    onConfirmar(
+      `Tirar "${distribuidora}" de ${caixariaNaDistribuidora.length} lançamento(s) de caixaria? `
+      + 'Eles continuam sendo madeira e o gasto continua o mesmo — só deixam de contar como compra dessa distribuidora.',
+      () => onTirarDistribuidoraDaCaixaria(distribuidora)
     );
   }
 
@@ -238,6 +253,14 @@ export default function Configuracoes({
               nos relatórios por fornecedor. Na hora de lançar o campo continua editável — se a
               compra foi em outro lugar, é só trocar.
             </p>
+            <p className="text-xs text-stone-500 mt-1.5 flex items-start gap-1.5">
+              <Trees size={13} className="flex-shrink-0 mt-0.5 text-stone-400" />
+              <span>
+                <strong>Caixaria é a exceção.</strong> Tábua de caixaria é comprada em outro lugar,
+                então ela continua entrando na seção Madeiras e somando no grupo Madeiras dos
+                relatórios, mas o fornecedor fica em branco para você digitar de quem comprou.
+              </span>
+            </p>
           </div>
 
           <div className="sm:max-w-sm">
@@ -286,6 +309,28 @@ export default function Configuracoes({
               </>
             )}
           </div>
+
+          {caixariaNaDistribuidora.length > 0 && (
+            <div className="border-t border-stone-100 pt-4">
+              <p className="text-sm font-semibold text-stone-700">Caixaria marcada como compra da distribuidora</p>
+              <p className="text-xs text-stone-500 mt-1">
+                <strong>{caixariaNaDistribuidora.length}</strong> lançamento(s) de caixaria está(ão) com{' '}
+                <strong>{String(config.fornecedorMadeiras || '').trim()}</strong> anotada — de quando o sistema
+                preenchia a distribuidora em toda madeira. Dá para tirar todos de uma vez: eles continuam
+                sendo madeira e o gasto continua o mesmo, só deixam de contar como compra dessa
+                distribuidora no relatório por fornecedor.
+              </p>
+              <ul className="text-xs text-stone-400 mt-2 space-y-0.5 max-h-32 overflow-y-auto">
+                {caixariaNaDistribuidora.slice(0, 12).map((l) => (
+                  <li key={l.id}>· {l.descricao} — {formatDateBR(l.data)}</li>
+                ))}
+                {caixariaNaDistribuidora.length > 12 && <li>· e mais {caixariaNaDistribuidora.length - 12}…</li>}
+              </ul>
+              <button onClick={limparCaixaria} className="eco-btn-secondary eco-btn-sm mt-3">
+                <Trees size={14} /> Tirar de {caixariaNaDistribuidora.length} lançamento(s) de caixaria
+              </button>
+            </div>
+          )}
         </div>
       )}
 
