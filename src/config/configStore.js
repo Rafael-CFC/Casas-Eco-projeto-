@@ -29,6 +29,11 @@ export function configuracaoVazia() {
     // madeira na frente. Fica salva aqui (e não no aparelho) para a ordem
     // ser a mesma no computador e no celular.
     ordemCategoriasObra: Object.keys(CATEGORIAS),
+    // Ordem em que as obras aparecem no Início: uma lista de ids, montada
+    // pela própria pessoa ("as mais ativas primeiro"). Vazia = ordem de
+    // cadastro, que é como a tela sempre funcionou. Ver
+    // src/obra/ordemObras.js.
+    ordemObras: [],
     atualizadoEm: todayISO(),
   };
 }
@@ -95,6 +100,12 @@ export function normalizarConfiguracao(bruta) {
       blocos: apenasEdicoes(BLOCOS_MEMORIAL, bruta.modeloMemorial?.blocos),
     },
     ordemCategoriasObra: ordemValida(bruta.ordemCategoriasObra),
+    // Só a forma é conferida aqui (tem que ser lista de texto); id de obra
+    // apagada é descartado na hora de montar a tela, onde se sabe quais
+    // obras existem.
+    ordemObras: Array.isArray(bruta.ordemObras)
+      ? bruta.ordemObras.filter((id) => typeof id === 'string' && id)
+      : [],
   };
 }
 
