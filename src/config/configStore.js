@@ -5,7 +5,7 @@
 // O texto do contrato e do memorial já vem preenchido com o modelo REAL da
 // Casas Eco (ver src/contratos/modeloCasasEco.js). Aqui só ficam guardadas
 // as edições que a empresa fizer no modelo daqui pra frente.
-import { todayISO } from '../domain';
+import { todayISO, CATEGORIAS } from '../domain';
 import { FORNECEDOR_MADEIRAS_PADRAO } from '../produtos/madeiras';
 import { BLOCOS_CONTRATO, BLOCOS_MEMORIAL, CONTRATADA_PADRAO } from '../contratos/modeloCasasEco';
 import { semMarcacao } from '../contratos/textoRico';
@@ -24,6 +24,11 @@ export function configuracaoVazia() {
     // sem apagar nenhuma edição feita aqui.
     modeloContrato: { versao: 1, blocos: [], atualizadoEm: todayISO() },
     modeloMemorial: { versao: 1, blocos: [], atualizadoEm: todayISO() },
+    // Ordem dos quadradinhos de valor no card de cada obra, na tela de
+    // Obras. É preferência de quem usa: quem olha primeiro a madeira põe
+    // madeira na frente. Fica salva aqui (e não no aparelho) para a ordem
+    // ser a mesma no computador e no celular.
+    ordemCategoriasObra: Object.keys(CATEGORIAS),
     atualizadoEm: todayISO(),
   };
 }
@@ -89,7 +94,41 @@ export function normalizarConfiguracao(bruta) {
       atualizadoEm: bruta.modeloMemorial?.atualizadoEm || base.modeloMemorial.atualizadoEm,
       blocos: apenasEdicoes(BLOCOS_MEMORIAL, bruta.modeloMemorial?.blocos),
     },
+    ordemCategoriasObra: ordemValida(bruta.ordemCategoriasObra),
   };
+}
+
+// A ordem salva é só uma preferência de tela, então ela nunca pode fazer
+// categoria sumir nem aparecer duas vezes: o que não existe mais é
+// descartado, o que é novo entra no fim. Assim uma seção criada depois
+// (foi o caso de Madeiras) aparece sozinha, sem ninguém mexer aqui.
+export function ordemValida(salva) {
+  const todas = Object.keys(CATEGORIAS);
+  const vistas = [];
+  (Array.isArray(salva) ? salva : []).forEach((key) => {
+    if (todas.includes(key) && !vistas.includes(key)) vistas.push(key);
+  });
+  todas.forEach((key) => { if (!vistas.includes(key)) vistas.push(key); });
+  return vistas;
+}
+
+// As categorias na ordem escolhida, prontas para a tela: [key, categoria].
+export function categoriasNaOrdem(config) {
+  return ordemValida(config && config.ordemCategoriasObra).map((key) => [key, CATEGORIAS[key]]);
+}
+
+// Troca de lugar a categoria `key` com a vizinha (direcao -1 = para a
+// esquerda, 1 = para a direita). Devolve a ordem nova; se já estiver na
+// ponta, devolve a mesma.
+export function moverCategoria(config, key, direcao) {
+  const ordem = ordemValida(config && config.ordemCategoriasObra);
+  const de = ordem.indexOf(key);
+  const para = de + direcao;
+  if (de < 0 || para < 0 || para >= ordem.length) return ordem;
+  const nova = ordem.slice();
+  nova[de] = ordem[para];
+  nova[para] = ordem[de];
+  return nova;
 }
 
 export function contratadaEstaPreenchida(config) {

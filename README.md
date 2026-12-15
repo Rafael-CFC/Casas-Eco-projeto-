@@ -86,6 +86,24 @@ busca: pagamento de gente não tem preço médio por unidade nem comparação en
 fornecedores. Procurando o nome do pedreiro na busca, ele agora aparece no grupo
 **Mão de obra**, com o total já recebido, e o clique abre a obra já nessa aba.
 
+### Os quadradinhos de valor do card da obra
+
+Na tela de **Início**, cada obra mostra quatro quadradinhos coloridos com o quanto já foi
+gasto em cada seção: Mão de obra, Materiais Brutos, Madeiras e Produtos da Loja.
+
+A ordem deles é sua. Clique em **"Reordenar valores"** (ao lado dos filtros de obra) e cada
+quadradinho ganha duas setinhas, `‹` e `›`: cada toque move aquele valor uma casa. Quem olha
+primeiro a madeira põe madeira na frente. Quando terminar, clique em **"Pronto"**.
+
+- A ordem vale para **todas as obras** ao mesmo tempo, não é uma por obra.
+- Fica salva nas **configurações da empresa**, não no aparelho — então é a mesma no
+  computador e no celular, e sobrevive a limpar o navegador.
+- Se uma seção nova aparecer um dia, ela entra no fim da fila sozinha, sem você mexer em
+  nada (foi o que aconteceria com Madeiras, que nasceu depois das outras três).
+
+Fora do modo de reordenar, os quadradinhos continuam só informando — quem abre a obra é o
+resto do card.
+
 ### Madeira e a distribuidora (Albertina)
 
 A madeira vem toda de uma distribuidora só. Quando você lança madeira numa obra, o campo

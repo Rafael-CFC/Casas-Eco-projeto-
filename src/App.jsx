@@ -8,6 +8,7 @@ import {
   ChevronsLeft, ChevronsRight, ShieldCheck, Lock, RotateCcw, ClipboardCheck,
   FileSignature, Settings, MoreHorizontal, Wallet, Boxes, Search, NotebookPen, Trees,
   LogOut, KeyRound, BarChart3, PlayCircle, CalendarDays, Repeat, FileUp, ClipboardList, Star, Sparkles,
+  ArrowLeftRight, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { upperInput, normalizeProductName, normalizeUnit, chaveFornecedor } from './textUtils';
 import { todayISO, formatDateBR, formatMoney, parsePrecoBR, CATEGORIAS, GRUPOS_GASTO, CLS } from './domain';
@@ -51,7 +52,7 @@ import { historicoDePrecos, catalogoCompleto, possiveisDuplicados, alternarFavor
 import OrcamentoVenda from './venda/OrcamentoVenda';
 import Contratos from './contratos/Contratos';
 import Configuracoes from './config/Configuracoes';
-import { normalizarConfiguracao, configuracaoVazia } from './config/configStore';
+import { normalizarConfiguracao, configuracaoVazia, categoriasNaOrdem, moverCategoria } from './config/configStore';
 import {
   resumoParcelasDaObra, resumoParcelas, valorPagoParcela, saldoParcela, statusParcela, parcelaVencida,
   obraDoContrato, contratosSemObra, novaObraDoContrato,
@@ -213,6 +214,9 @@ function CustoObraApp({ usuario }) {
   const [colarListaAberta, setColarListaAberta] = useState(false);
   const [modoColar, setModoColar] = useState('lista');
   const [filtroObras, setFiltroObras] = useState('todas'); // 'todas' | 'andamento' | 'concluidas'
+  // quando ligado, cada quadradinho de valor do card ganha setinhas para
+  // mudar de lugar (ver "Reordenar valores" na tela de Obras)
+  const [reordenandoCategorias, setReordenandoCategorias] = useState(false);
 
   const [novaObraNome, setNovaObraNome] = useState('');
   const [novaObraOrcamento, setNovaObraOrcamento] = useState('');
@@ -1280,6 +1284,14 @@ function CustoObraApp({ usuario }) {
     setAviso(`${quantos} lançamento(s) de madeira vinculado(s) a ${distribuidora}.`);
   }
 
+  // Move um quadradinho de valor uma casa para a esquerda (-1) ou para a
+  // direita (1). A ordem vale para todas as obras e é salva na
+  // configuração, então segue igual no celular.
+  function reordenarCategoria(key, direcao) {
+    const ordem = moverCategoria(configuracao, key, direcao);
+    salvarConfiguracao({ ...configuracao, ordemCategoriasObra: ordem });
+  }
+
   // A caixaria é comprada em outro lugar, mas o sistema já preencheu a
   // distribuidora nela no passado. Isto tira o nome só desses
   // lançamentos — o gasto, a data e a obra continuam onde estão; o que
@@ -2101,6 +2113,7 @@ function CustoObraApp({ usuario }) {
             })()}
 
             {obras.length > 0 && (
+              <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex gap-1 bg-stone-100 rounded-md p-0.5 w-fit">
                 {[
                   ['todas', 'Todas', obras.length],
@@ -2116,6 +2129,23 @@ function CustoObraApp({ usuario }) {
                     {label} ({quantas})
                   </button>
                 ))}
+              </div>
+
+              {/* Os quadradinhos de valor de cada obra ficam na ordem que o
+                  dono quiser: quem olha primeiro a madeira põe madeira na
+                  frente. A ordem é a mesma em todas as obras e fica salva
+                  nas Configurações, então vale também no celular. */}
+              <button
+                onClick={() => setReordenandoCategorias((v) => !v)}
+                className={`text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors duration-150 ${
+                  reordenandoCategorias
+                    ? 'border-green-300 bg-green-50 text-green-700'
+                    : 'border-stone-200 text-stone-500 hover:border-stone-300'
+                }`}
+              >
+                <ArrowLeftRight size={13} />
+                {reordenandoCategorias ? 'Pronto' : 'Reordenar valores'}
+              </button>
               </div>
             )}
 
@@ -2219,18 +2249,48 @@ function CustoObraApp({ usuario }) {
                             <p className="text-xs text-stone-300 mb-3">sem contrato com parcelas</p>
                           )}
 
-                          <div className="flex flex-wrap gap-2">
-                            {Object.entries(CATEGORIAS).map(([key, cat]) => {
-                              const Icon = cat.icon;
-                              const c = CLS[cat.cls];
+                        </button>
+
+                        {/* Fora do botão do card de propósito: dentro dele,
+                            as setinhas de reordenar seriam botão dentro de
+                            botão — o toque abriria a obra em vez de mover o
+                            quadradinho. */}
+                        <div className="flex flex-wrap gap-2">
+                          {categoriasNaOrdem(configuracao).map(([key, cat], i, lista) => {
+                            const Icon = cat.icon;
+                            const c = CLS[cat.cls];
+                            if (!reordenandoCategorias) {
                               return (
                                 <span key={key} className={`eco-badge ${c.bg} ${c.text} border ${c.border}`}>
                                   <Icon size={12} /> {formatMoney(totalObraCategoria(o.id, key))}
                                 </span>
                               );
-                            })}
-                          </div>
-                        </button>
+                            }
+                            return (
+                              <span key={key} className={`eco-badge ${c.bg} ${c.text} border ${c.border} gap-0.5`}>
+                                <button
+                                  type="button"
+                                  onClick={() => reordenarCategoria(key, -1)}
+                                  disabled={i === 0}
+                                  aria-label={`Mover ${cat.label} para a esquerda`}
+                                  className="px-1.5 py-1 -my-1 disabled:opacity-25 active:scale-90 transition-transform"
+                                >
+                                  <ChevronLeft size={13} />
+                                </button>
+                                <Icon size={12} /> {formatMoney(totalObraCategoria(o.id, key))}
+                                <button
+                                  type="button"
+                                  onClick={() => reordenarCategoria(key, 1)}
+                                  disabled={i === lista.length - 1}
+                                  aria-label={`Mover ${cat.label} para a direita`}
+                                  className="px-1.5 py-1 -my-1 disabled:opacity-25 active:scale-90 transition-transform"
+                                >
+                                  <ChevronRight size={13} />
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
                         <div className="flex items-center gap-3 mt-3 flex-wrap">
                           {!concluida && !obraFoiIniciada(o) && (
                             <button onClick={() => setModalIniciarId(o.id)} className="eco-btn-primary eco-btn-xs">
