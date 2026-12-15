@@ -8,7 +8,7 @@ import {
   ChevronsLeft, ChevronsRight, ShieldCheck, Lock, RotateCcw, ClipboardCheck,
   FileSignature, Settings, MoreHorizontal, Wallet, Boxes, Search, NotebookPen, Trees,
   LogOut, KeyRound, BarChart3, PlayCircle, CalendarDays, Repeat, FileUp, ClipboardList, Star, Sparkles,
-  ArrowLeftRight, ChevronLeft, ChevronRight,
+  ArrowLeftRight, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ArrowDownUp,
 } from 'lucide-react';
 import { upperInput, normalizeProductName, normalizeUnit, chaveFornecedor } from './textUtils';
 import { todayISO, formatDateBR, formatMoney, parsePrecoBR, CATEGORIAS, GRUPOS_GASTO, CLS } from './domain';
@@ -44,6 +44,7 @@ import {
   filtrarLancamentos, resumoLancamentos, textoQuantidades, lancamentosEmOutrasCategorias,
 } from './obra/buscaLancamentos';
 import ResumoFinalObra from './obra/ResumoFinalObra';
+import { obrasNaOrdem, moverObra, posicaoDaObra } from './obra/ordemObras';
 import { ehPagamentoDeMaoDeObra, nomesDeQuemRecebe, totalJaRecebido } from './obra/maoDeObra';
 import { catalogoPorCategoria, filtrarOrdenarProdutos, ORDENS_CATALOGO } from './produtos/catalogoUtils';
 import { CATEGORIA_MADEIRAS, caixariaComFornecedor, ehMadeira, fornecedorDasMadeiras, grupoDeGasto, madeirasSemFornecedor, migrarMadeirasParaSecao, tirarFornecedorDaCaixaria, vincularMadeirasAoFornecedor } from './produtos/madeiras';
@@ -217,6 +218,9 @@ function CustoObraApp({ usuario }) {
   // quando ligado, cada quadradinho de valor do card ganha setinhas para
   // mudar de lugar (ver "Reordenar valores" na tela de Obras)
   const [reordenandoCategorias, setReordenandoCategorias] = useState(false);
+  // quando ligado, cada card de obra ganha setinhas para subir ou descer
+  // na lista (ver "Reordenar obras" na tela de Início)
+  const [reordenandoObras, setReordenandoObras] = useState(false);
 
   const [novaObraNome, setNovaObraNome] = useState('');
   const [novaObraOrcamento, setNovaObraOrcamento] = useState('');
@@ -1284,6 +1288,14 @@ function CustoObraApp({ usuario }) {
     setAviso(`${quantos} lançamento(s) de madeira vinculado(s) a ${distribuidora}.`);
   }
 
+  // Sobe (-1) ou desce (1) uma obra uma casa na tela de Início. A troca é
+  // com a obra vizinha VISÍVEL, para o filtro de obras não atrapalhar —
+  // ver src/obra/ordemObras.js. Nenhum dado da obra é tocado.
+  function reordenarObra(id, direcao, idsVisiveis) {
+    const ordem = moverObra(obras, configuracao.ordemObras, id, direcao, idsVisiveis);
+    salvarConfiguracao({ ...configuracao, ordemObras: ordem });
+  }
+
   // Move um quadradinho de valor uma casa para a esquerda (-1) ou para a
   // direita (1). A ordem vale para todas as obras e é salva na
   // configuração, então segue igual no celular.
@@ -2135,8 +2147,21 @@ function CustoObraApp({ usuario }) {
                   dono quiser: quem olha primeiro a madeira põe madeira na
                   frente. A ordem é a mesma em todas as obras e fica salva
                   nas Configurações, então vale também no celular. */}
+              <div className="flex items-center gap-2">
               <button
-                onClick={() => setReordenandoCategorias((v) => !v)}
+                onClick={() => { setReordenandoObras((v) => !v); setReordenandoCategorias(false); }}
+                className={`text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors duration-150 ${
+                  reordenandoObras
+                    ? 'border-green-300 bg-green-50 text-green-700'
+                    : 'border-stone-200 text-stone-500 hover:border-stone-300'
+                }`}
+              >
+                <ArrowDownUp size={13} />
+                {reordenandoObras ? 'Pronto' : 'Reordenar obras'}
+              </button>
+
+              <button
+                onClick={() => { setReordenandoCategorias((v) => !v); setReordenandoObras(false); }}
                 className={`text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors duration-150 ${
                   reordenandoCategorias
                     ? 'border-green-300 bg-green-50 text-green-700'
@@ -2147,6 +2172,7 @@ function CustoObraApp({ usuario }) {
                 {reordenandoCategorias ? 'Pronto' : 'Reordenar valores'}
               </button>
               </div>
+              </div>
             )}
 
             {(() => {
@@ -2154,7 +2180,7 @@ function CustoObraApp({ usuario }) {
               // ainda não tiveram o início registrado (inclusive as antigas)
               // ficam em "Aguardando início" — por isso os contadores em cada
               // filtro, para nenhuma obra parecer ter sumido.
-              const obrasFiltradas = obras.filter((o) => {
+              const obrasFiltradas = obrasNaOrdem(obras, configuracao.ordemObras).filter((o) => {
                 if (filtroObras === 'aguardando') return situacaoObra(o) === 'aguardando_inicio';
                 if (filtroObras === 'andamento') return !obraEstaConcluida(o) && obraFoiIniciada(o);
                 if (filtroObras === 'concluidas') return obraEstaConcluida(o);
@@ -2171,9 +2197,12 @@ function CustoObraApp({ usuario }) {
               if (obrasFiltradas.length === 0) {
                 return <p className="text-center text-stone-400 py-10">{VAZIO[filtroObras] || 'Nenhuma obra nesse filtro.'}</p>;
               }
+              // quem está na tela agora: subir uma obra troca com a de
+              // cima do FILTRO atual, não com uma que está escondida
+              const idsVisiveis = obrasFiltradas.map((o) => o.id);
               return (
                 <div className="eco-stagger grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {obrasFiltradas.map((o) => {
+                  {obrasFiltradas.map((o, indice) => {
                     const gasto = totalObra(o.id);
                     const pct = o.orcamento ? Math.min(100, (gasto / o.orcamento) * 100) : null;
                     // O que o CLIENTE já pagou desta obra, e o que falta.
@@ -2184,7 +2213,38 @@ function CustoObraApp({ usuario }) {
                     const situacao = situacaoObra(o);
                     const sit = SITUACAO_OBRA[situacao];
                     return (
-                      <div key={o.id} className={`eco-card eco-card-hover p-4 ${concluida ? 'border-green-200' : ''}`}>
+                      <div key={o.id} className={`eco-card eco-card-hover p-4 ${concluida ? 'border-green-200' : ''} ${reordenandoObras ? 'border-green-300' : ''}`}>
+                        {/* Barra de reordenar, FORA do botão do card: dentro
+                            dele a setinha abriria a obra em vez de mover. A
+                            troca é com a obra vizinha da tela, respeitando o
+                            filtro ativo (ver src/obra/ordemObras.js). */}
+                        {reordenandoObras && (
+                          <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-stone-100">
+                            <span className="text-xs font-medium text-stone-400">
+                              {posicaoDaObra(obras, configuracao.ordemObras, o.id)}ª na lista
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => reordenarObra(o.id, -1, idsVisiveis)}
+                                disabled={indice === 0}
+                                aria-label={`Subir ${o.nome}`}
+                                className="eco-icon-btn disabled:opacity-25"
+                              >
+                                <ChevronUp size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => reordenarObra(o.id, 1, idsVisiveis)}
+                                disabled={indice === obrasFiltradas.length - 1}
+                                aria-label={`Descer ${o.nome}`}
+                                className="eco-icon-btn disabled:opacity-25"
+                              >
+                                <ChevronDown size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
                         <button onClick={() => abrirObra(o.id)} className="w-full text-left">
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <p className="font-semibold text-stone-900 truncate">{o.nome}</p>

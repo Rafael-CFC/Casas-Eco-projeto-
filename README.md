@@ -86,6 +86,25 @@ busca: pagamento de gente não tem preço médio por unidade nem comparação en
 fornecedores. Procurando o nome do pedreiro na busca, ele agora aparece no grupo
 **Mão de obra**, com o total já recebido, e o clique abre a obra já nessa aba.
 
+### A ordem das obras na tela de Início
+
+As obras apareciam na ordem em que foram cadastradas, então a obra do dia a dia ia afundando
+na lista conforme obras novas entravam. Agora a ordem é sua: clique em **"Reordenar obras"**
+(ao lado dos filtros) e cada card ganha, no alto, a posição ("1ª na lista") e duas setinhas
+`↑` `↓`. Cada toque sobe ou desce aquela obra uma casa. **"Pronto"** sai do modo.
+
+Três coisas que valem saber:
+
+- **O filtro é respeitado.** Com "Em andamento" ligado, subir uma obra troca com a que está
+  logo acima **na tela** — nenhuma obra escondida pelo filtro sai do lugar.
+- **A ordem fica salva nas configurações da empresa**, não no aparelho: é a mesma no
+  computador e no celular.
+- **Obra nova entra no fim da lista**, como sempre foi; é só subir ela se for a mais ativa.
+  Obra removida simplesmente sai da ordem, sem bagunçar o resto.
+
+Reordenar **não muda nada da obra**: valor, datas, orçamento e lançamentos ficam exatamente
+como estão. É só a posição na tela.
+
 ### Os quadradinhos de valor do card da obra
 
 Na tela de **Início**, cada obra mostra quatro quadradinhos coloridos com o quanto já foi
